@@ -661,23 +661,38 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
     #[Test]
     public function testFromCidrRejectsManySlashesWithoutExhaustingMemory(): void
     {
-        // Given - 8 MiB of slashes, which an unbounded split would expand to an array of about 256 MiB
-        $cidr = \str_repeat('/', 8 * 1024 * 1024);
-
-        // And - A memory limit with 64 MiB of headroom, so an unbounded split fails fatally instead of throwing
-        $originalLimit = \ini_get('memory_limit');
-        \ini_set('memory_limit', (string) (\memory_get_usage() + 64 * 1024 * 1024));
-
-        // Then
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage("multiple '/'");
+        // Given - A child PHP process with a fixed 64 MiB memory limit, so the result does not depend on this suite's
+        //         memory use, and an unbounded split's fatal error fails this test instead of aborting the suite
+        // And - It parses 8 MiB of slashes, which an unbounded split would expand to an array of about 256 MiB, and
+        //       prints a short result rather than the 8 MiB exception message
+        $script = <<<'PHP'
+            require $argv[1];
+            try {
+                \IPv4\Subnet::fromCidr(\str_repeat('/', 8 * 1024 * 1024));
+                echo 'no exception';
+            } catch (\InvalidArgumentException $e) {
+                echo \str_contains($e->getMessage(), "multiple '/'") ? 'rejected' : 'wrong message';
+            }
+            PHP;
+        $command = [
+            \PHP_BINARY,
+            '-d', 'memory_limit=64M',
+            '-d', 'display_errors=stdout',
+            '-d', 'log_errors=0',
+            '-r', $script,
+            '--', __DIR__ . '/bootstrap.php',
+        ];
 
         // When
-        try {
-            Subnet::fromCidr($cidr);
-        } finally {
-            \ini_set('memory_limit', $originalLimit);
-        }
+        $process = \proc_open($command, [1 => ['pipe', 'w']], $pipes);
+        $this->assertNotFalse($process);
+        $output = \stream_get_contents($pipes[1]);
+        \fclose($pipes[1]);
+        $exitCode = \proc_close($process);
+
+        // Then
+        $this->assertSame('rejected', \trim((string) $output));
+        $this->assertSame(0, $exitCode);
     }
 
     #[Test]
