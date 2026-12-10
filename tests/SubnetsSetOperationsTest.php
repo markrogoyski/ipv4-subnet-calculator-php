@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for set operations on subnet collections: intersection, difference and coverage.
- * Also covers longest-prefix matching of an address against a collection.
+ * Also covers longest-prefix matching of an address against a collection, and checks
+ * aggregation against independently enumerated address sets.
  */
 class SubnetsSetOperationsTest extends TestCase
 {
@@ -426,6 +427,60 @@ class SubnetsSetOperationsTest extends TestCase
             $this->assertSame(self::cidrs(Subnets::aggregate($subnets)), self::cidrs($intersection), $name);
             $this->assertSame([], $difference, $name);
             $this->assertTrue($covers, $name);
+        }
+    }
+
+    /* ************************** *
+     * aggregate()
+     * ************************** */
+
+    /**
+     * Aggregating the union of every pair of bounded fixtures yields the fewest canonical
+     * blocks covering exactly the independently enumerated union, whatever the input order.
+     */
+    #[Test]
+    public function testAggregateMatchesIndependentAddressUnion(): void
+    {
+        // Given - Expected sets are listed independently of subnet bounds
+        $fixtures = self::boundedCollectionFixtures();
+
+        foreach ($fixtures as $leftName => [$leftCidrs, $leftAddresses]) {
+            foreach ($fixtures as $rightName => [$rightCidrs, $rightAddresses]) {
+                $union = [...self::subnets($leftCidrs), ...self::subnets($rightCidrs)];
+                $expectedAddresses = self::sorted([...$leftAddresses, ...$rightAddresses]);
+                $pair = "{$leftName} with {$rightName}";
+
+                // When
+                $aggregate = Subnets::aggregate($union);
+                $reversed = Subnets::aggregate(\array_reverse($union));
+                $duplicated = Subnets::aggregate([...$union, ...$union]);
+
+                // Then - Exact cover in ascending order with no overlap
+                $this->assertSame($expectedAddresses, self::addresses($aggregate), "{$pair}: exact ascending cover");
+                $this->assertTrue(\array_is_list($aggregate), "{$pair}: list");
+                $this->assertSame(
+                    \array_map(static fn (Subnet $block): string => $block->networkCidr(), $aggregate),
+                    \array_map(static fn (Subnet $block): string => $block->cidr(), $aggregate),
+                    "{$pair}: canonical blocks"
+                );
+
+                // And - Fewest blocks: no block's parent lies wholly inside the union
+                foreach ($aggregate as $block) {
+                    if ($block->networkSize() === 0) {
+                        continue;
+                    }
+                    $parent = $block->supernet($block->networkSize() - 1);
+                    $this->assertNotSame(
+                        self::addresses([$parent]),
+                        \array_values(\array_intersect(self::addresses([$parent]), $expectedAddresses)),
+                        "{$pair}: {$block->networkCidr()} could merge into {$parent->networkCidr()}"
+                    );
+                }
+
+                // And - Input order and duplicates do not change the result
+                $this->assertSame(self::cidrs($aggregate), self::cidrs($reversed), "{$pair}: input order");
+                $this->assertSame(self::cidrs($aggregate), self::cidrs($duplicated), "{$pair}: duplicates");
+            }
         }
     }
 

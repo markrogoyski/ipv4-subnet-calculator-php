@@ -203,70 +203,117 @@ class SubnetsTest extends TestCase
     }
 
     /**
+     * Expected summaries were checked against Python's standard ipaddress module: the
+     * smallest ip_network(lowest address).supernet() chain member containing the highest address.
+     *
      * @return array<string, array{inputCidrs: string[], expectedCidr: string}>
      */
     public static function dataProviderForSummarize(): array
     {
         return [
-            'two contiguous /24s summarize to /23' => [
-                'inputCidrs' => ['192.168.0.0/24', '192.168.1.0/24'],
+            'two contiguous /24s summarize to /23'                => [
+                'inputCidrs'   => ['192.168.0.0/24', '192.168.1.0/24'],
                 'expectedCidr' => '192.168.0.0/23',
             ],
-            'non-contiguous /24s need larger summary' => [
-                'inputCidrs' => ['192.168.0.0/24', '192.168.2.0/24'],
+            'non-contiguous /24s need larger summary'             => [
+                'inputCidrs'   => ['192.168.0.0/24', '192.168.2.0/24'],
                 'expectedCidr' => '192.168.0.0/22',
             ],
-            'sparse IPs need /24 to cover' => [
-                'inputCidrs' => ['10.0.0.0/32', '10.0.0.255/32'],
+            'sparse IPs need /24 to cover'                        => [
+                'inputCidrs'   => ['10.0.0.0/32', '10.0.0.255/32'],
                 'expectedCidr' => '10.0.0.0/24',
             ],
-            'single subnet returns unchanged' => [
-                'inputCidrs' => ['192.168.1.0/24'],
+            'single subnet returns unchanged'                     => [
+                'inputCidrs'   => ['192.168.1.0/24'],
                 'expectedCidr' => '192.168.1.0/24',
             ],
-            'single /32 returns unchanged' => [
+            'single /32 returns unchanged'                        => [
                 'inputCidrs'   => ['10.0.0.7/32'],
                 'expectedCidr' => '10.0.0.7/32',
             ],
-            'single /31 returns unchanged' => [
+            'single /31 returns unchanged'                        => [
                 'inputCidrs'   => ['10.0.0.6/31'],
                 'expectedCidr' => '10.0.0.6/31',
             ],
-            'single /0 returns unchanged' => [
+            'single /0 returns unchanged'                         => [
                 'inputCidrs'   => ['0.0.0.0/0'],
                 'expectedCidr' => '0.0.0.0/0',
             ],
-            'single /32 at top of address space' => [
+            'single /32 at top of address space'                  => [
                 'inputCidrs'   => ['255.255.255.255/32'],
                 'expectedCidr' => '255.255.255.255/32',
             ],
-            'single subnet with host bits normalizes to network' => [
+            'single subnet with host bits normalizes to network'  => [
                 'inputCidrs'   => ['192.168.1.77/24'],
                 'expectedCidr' => '192.168.1.0/24',
             ],
-            'two /32s summarize to /31' => [
-                'inputCidrs' => ['10.0.0.0/32', '10.0.0.1/32'],
+            'two /32s summarize to /31'                           => [
+                'inputCidrs'   => ['10.0.0.0/32', '10.0.0.1/32'],
                 'expectedCidr' => '10.0.0.0/31',
             ],
-            'widely spaced subnets need large summary' => [
-                'inputCidrs' => ['10.0.0.0/24', '10.255.255.0/24'],
+            'widely spaced subnets need large summary'            => [
+                'inputCidrs'   => ['10.0.0.0/24', '10.255.255.0/24'],
                 'expectedCidr' => '10.0.0.0/8',
             ],
-            'overlapping subnets use largest' => [
-                'inputCidrs' => ['192.168.0.0/23', '192.168.0.0/24'],
+            'overlapping subnets use largest'                     => [
+                'inputCidrs'   => ['192.168.0.0/23', '192.168.0.0/24'],
                 'expectedCidr' => '192.168.0.0/23',
             ],
-            'adjacent /31s summarize to /30' => [
-                'inputCidrs' => ['10.0.0.0/31', '10.0.0.2/31'],
+            'adjacent /31s summarize to /30'                      => [
+                'inputCidrs'   => ['10.0.0.0/31', '10.0.0.2/31'],
                 'expectedCidr' => '10.0.0.0/30',
             ],
-            'crossing octet boundaries' => [
-                'inputCidrs' => ['192.167.255.0/24', '192.168.0.0/24'],
+            'crossing octet boundaries'                           => [
+                'inputCidrs'   => ['192.167.255.0/24', '192.168.0.0/24'],
                 'expectedCidr' => '192.160.0.0/12',
             ],
-            'reverse order updates min address' => [
-                'inputCidrs' => ['10.0.1.0/24', '10.0.0.0/24'],
+            'reverse order updates min address'                   => [
+                'inputCidrs'   => ['10.0.1.0/24', '10.0.0.0/24'],
                 'expectedCidr' => '10.0.0.0/23',
+            ],
+            '/32 and /31 with a gap at bottom of address space'   => [
+                'inputCidrs'   => ['0.0.0.0/32', '0.0.0.2/31'],
+                'expectedCidr' => '0.0.0.0/30',
+            ],
+            'host bits and duplicates at bottom of address space' => [
+                'inputCidrs'   => ['0.0.0.1/32', '0.0.0.4/30', '0.0.0.1/32'],
+                'expectedCidr' => '0.0.0.0/29',
+            ],
+            'nested subnet inside the summary'                    => [
+                'inputCidrs'   => ['0.0.0.0/29', '0.0.0.2/31'],
+                'expectedCidr' => '0.0.0.0/29',
+            ],
+            'hosts across an octet carry'                         => [
+                'inputCidrs'   => ['192.0.1.255/32', '192.0.2.1/31'],
+                'expectedCidr' => '192.0.0.0/22',
+            ],
+            'unsorted /30s across an octet carry'                 => [
+                'inputCidrs'   => ['192.0.2.0/30', '192.0.1.252/30'],
+                'expectedCidr' => '192.0.0.0/22',
+            ],
+            'host bits at top of address space'                   => [
+                'inputCidrs'   => ['255.255.255.255/29'],
+                'expectedCidr' => '255.255.255.248/29',
+            ],
+            'nested /32 at top of address space'                  => [
+                'inputCidrs'   => ['255.255.255.248/29', '255.255.255.255/32'],
+                'expectedCidr' => '255.255.255.248/29',
+            ],
+            'top and bottom of address space need /0'             => [
+                'inputCidrs'   => ['255.255.255.250/31', '255.255.255.252/30', '0.0.0.7/32'],
+                'expectedCidr' => '0.0.0.0/0',
+            ],
+            'either side of the /1 boundary need /0'              => [
+                'inputCidrs'   => ['127.255.255.255/32', '128.0.0.0/32'],
+                'expectedCidr' => '0.0.0.0/0',
+            ],
+            'upper half of address space'                         => [
+                'inputCidrs'   => ['128.0.0.0/32', '255.255.255.255/32'],
+                'expectedCidr' => '128.0.0.0/1',
+            ],
+            'octet carry to top of address space'                 => [
+                'inputCidrs'   => ['192.0.1.252/30', '255.255.255.255/32'],
+                'expectedCidr' => '192.0.0.0/2',
             ],
         ];
     }
