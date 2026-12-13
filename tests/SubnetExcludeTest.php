@@ -333,7 +333,7 @@ class SubnetExcludeTest extends TestCase
         int $basePrefix,
         string $excludeIp,
         int $excludePrefix,
-        int $expectedMinResultCount
+        array $expectedCidrs
     ): void {
         // Given
         $base = new Subnet($baseIp, $basePrefix);
@@ -342,30 +342,25 @@ class SubnetExcludeTest extends TestCase
         // When
         $result = $base->exclude($exclude);
 
-        // Then
-        $this->assertGreaterThanOrEqual($expectedMinResultCount, \count($result));
-
-        // Verify the excluded subnet is not overlapping with any result
-        foreach ($result as $subnet) {
-            $this->assertFalse(
-                $subnet->overlaps($exclude),
-                "Result subnet should not overlap with excluded subnet"
-            );
-        }
+        // Then - the blocks on both sides of the excluded section remain
+        $this->assertSame(
+            $expectedCidrs,
+            \array_map(static fn (Subnet $subnet): string => $subnet->networkCidr(), $result)
+        );
     }
 
     public static function dataProviderForExcludeMiddleSection(): array
     {
         return [
-            'Exclude middle /26 from /24' => [
-                '10.0.0.0', 24,
-                '10.0.0.64', 26,
-                2, // At least: 10.0.0.0/26 and 10.0.0.128/25
-            ],
             'Exclude second quarter from /24' => [
                 '10.0.0.0', 24,
                 '10.0.0.64', 26,
-                2,
+                ['10.0.0.0/26', '10.0.0.128/25'],
+            ],
+            'Exclude third quarter from /24' => [
+                '10.0.0.0', 24,
+                '10.0.0.128', 26,
+                ['10.0.0.0/25', '10.0.0.192/26'],
             ],
         ];
     }
@@ -532,7 +527,8 @@ class SubnetExcludeTest extends TestCase
         string $baseIp,
         int $basePrefix,
         string $excludeIp,
-        int $excludePrefix
+        int $excludePrefix,
+        array $expectedCidrs
     ): void {
         // Given
         $base = new Subnet($baseIp, $basePrefix);
@@ -541,28 +537,20 @@ class SubnetExcludeTest extends TestCase
         // When
         $result = $base->exclude($exclude);
 
-        // Then - verify results are properly aligned CIDR blocks
-        foreach ($result as $subnet) {
-            $networkInt = $subnet->networkPortion()->asInteger();
-            $size = $subnet->networkSize();
-            $blockSize = (int) \pow(2, 32 - $size);
-
-            // Network address should be aligned to the block size
-            $this->assertSame(
-                0,
-                \sprintf('%u', $networkInt) % $blockSize,
-                "Subnet {$subnet->networkPortion()->asQuads()}/{$size} is not properly aligned"
-            );
-        }
+        // Then - the remainder is the fewest aligned CIDR blocks, in ascending order
+        $this->assertSame(
+            $expectedCidrs,
+            \array_map(static fn (Subnet $subnet): string => $subnet->networkCidr(), $result)
+        );
     }
 
     public static function dataProviderForExcludeReturnsOptimalSubnets(): array
     {
         return [
-            '/24 minus first /25' => ['192.168.0.0', 24, '192.168.0.0', 25],
-            '/24 minus first /26' => ['10.0.0.0', 24, '10.0.0.0', 26],
-            '/24 minus middle /26' => ['10.0.0.0', 24, '10.0.0.64', 26],
-            '/30 minus /32' => ['10.0.0.0', 30, '10.0.0.1', 32],
+            '/24 minus first /25'  => ['192.168.0.0', 24, '192.168.0.0', 25, ['192.168.0.128/25']],
+            '/24 minus first /26'  => ['10.0.0.0', 24, '10.0.0.0', 26, ['10.0.0.64/26', '10.0.0.128/25']],
+            '/24 minus middle /26' => ['10.0.0.0', 24, '10.0.0.64', 26, ['10.0.0.0/26', '10.0.0.128/25']],
+            '/30 minus /32'        => ['10.0.0.0', 30, '10.0.0.1', 32, ['10.0.0.0/32', '10.0.0.2/31']],
         ];
     }
 
@@ -937,7 +925,7 @@ class SubnetExcludeTest extends TestCase
         // Given - A /24 network
         $base = new Subnet('192.168.0.0', 24);
 
-        // 16 non-overlapping /28 subnets to exclude (all but one quarter)
+        // 12 non-overlapping /28 subnets to exclude (all but the last quarter)
         $excludes = [];
         for ($i = 0; $i < 12; $i++) {
             $octet = $i * 16;

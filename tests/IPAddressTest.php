@@ -937,7 +937,7 @@ class IPAddressTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * IANA IPv4 Special-Purpose Address Registry snapshot of 2025-10-09.
+     * IANA IPv4 Special-Purpose Address Registry snapshot of 2026-12-08.
      *
      * @return array<string, array{string, bool}>
      */
@@ -964,9 +964,13 @@ class IPAddressTest extends \PHPUnit\Framework\TestCase
             'private 172.16/12 last'                => ['172.31.255.255', false],
             'after 172.16/12'                       => ['172.32.0.0', true],
             'private 192.168/16'                    => ['192.168.1.1', false],
+            'private 192.168/16 upper half'         => ['192.168.128.0', false],
+            'private 192.168/16 last'               => ['192.168.255.255', false],
             // Loopback and link local
             'loopback first'                        => ['127.0.0.0', false],
             'loopback 127.0.0.1'                    => ['127.0.0.1', false],
+            'loopback upper half'                   => ['127.128.0.0', false],
+            'loopback last'                         => ['127.255.255.255', false],
             'after loopback'                        => ['128.0.0.0', true],
             'link local first'                      => ['169.254.0.0', false],
             'link local last'                       => ['169.254.255.255', false],
@@ -986,7 +990,9 @@ class IPAddressTest extends \PHPUnit\Framework\TestCase
             'after IETF protocol'                   => ['192.0.1.0', true],
             // Documentation and benchmarking
             'TEST-NET-1'                            => ['192.0.2.1', false],
+            'TEST-NET-1 last'                       => ['192.0.2.255', false],
             'TEST-NET-2'                            => ['198.51.100.1', false],
+            'TEST-NET-2 last'                       => ['198.51.100.255', false],
             'TEST-NET-3 last'                       => ['203.0.113.255', false],
             'after TEST-NET-3'                      => ['203.0.114.0', true],
             'benchmarking first'                    => ['198.18.0.0', false],

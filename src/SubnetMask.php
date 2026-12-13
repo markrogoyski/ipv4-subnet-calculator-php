@@ -52,6 +52,7 @@ final class SubnetMask implements Mask
      * @return self
      *
      * @throws \InvalidArgumentException If the mask is not a dotted quad or is non-contiguous
+     * @throws \RuntimeException If running on 32-bit PHP
      */
     public static function fromString(string $subnetMask): self
     {

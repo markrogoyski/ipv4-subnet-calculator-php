@@ -155,6 +155,7 @@ class SubnetMaskTest extends \PHPUnit\Framework\TestCase
             'gap in third octet'  => ['255.255.0.255'],
             'wildcard mask'       => ['0.0.0.255'],
             'lone low bit'        => ['0.0.0.1'],
+            'top bit clear'       => ['127.255.255.255'],
         ];
     }
 
@@ -611,21 +612,20 @@ class SubnetMaskTest extends \PHPUnit\Framework\TestCase
 
     #[Test]
     #[DataProvider('dataProviderForCommonMasks')]
-    public function testCommonSubnetMasksAreCorrect(int $prefix, string $expectedMask, int $expectedHosts): void
+    public function testCommonSubnetMasksAreCorrect(int $prefix, string $expectedMask, int $expectedAddresses): void
     {
         // Given
         $mask = new SubnetMask($prefix);
 
         // When
-        $result = $mask->asQuads();
+        $result    = $mask->asQuads();
+        $addresses = $mask->wildcardMask()->asInteger() + 1;
 
         // Then
         $this->assertSame($expectedMask, $result);
 
-        // And - Verify the number of host bits is correct
-        $hostBits = 32 - $prefix;
-        $expectedAddresses = $hostBits === 0 ? 1 : (1 << $hostBits);
-        $this->assertSame($expectedAddresses, $expectedHosts);
+        // And - the mask's wildcard spans the expected number of addresses
+        $this->assertSame($expectedAddresses, $addresses);
     }
 
     /**

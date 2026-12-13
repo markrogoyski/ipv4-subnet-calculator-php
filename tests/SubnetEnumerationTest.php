@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IPv4\Tests;
 
+use IPv4\IPAddress;
 use IPv4\Subnet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -103,22 +104,19 @@ class SubnetEnumerationTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * getAllHostIPAddresses returns the expected number of IP addresses for edge case /32 network
+     * hostRange returns the single address of a /32 network
      */
     #[Test]
     public function testGetAllHostIPsCountHostsOnlyEdgeCaseSlash32Network(): void
     {
         // Given
-        $sub   = new Subnet('192.168.112.203', 32);
-        $count = 0;
+        $sub = new Subnet('192.168.112.203', 32);
 
         // When
-        foreach ($sub->addressRange() as $ip) {
-            $count++;
-        }
+        $count = \iterator_count($sub->hostRange());
 
         // Then
-        $this->assertEquals(1, $count);
+        $this->assertSame(1, $count);
     }
 
     /**
@@ -135,10 +133,13 @@ class SubnetEnumerationTest extends \PHPUnit\Framework\TestCase
         $sub = new Subnet($ip_address, $network_size);
 
         // When
-        foreach ($sub->addressRange() as $key => $ip) {
-            // Then
-            $this->assertEquals($ip_addresses[$key], (string) $ip);
-        }
+        $addresses = \array_map(
+            static fn (IPAddress $ip): string => (string) $ip,
+            \iterator_to_array($sub->addressRange())
+        );
+
+        // Then
+        $this->assertSame($ip_addresses, $addresses);
     }
 
     /**
@@ -169,10 +170,13 @@ class SubnetEnumerationTest extends \PHPUnit\Framework\TestCase
         $sub = new Subnet($ip_address, $network_size);
 
         // When
-        foreach ($sub->hostRange() as $key => $ip) {
-            // Then
-            $this->assertEquals($ip_addresses[$key], (string) $ip);
-        }
+        $addresses = \array_map(
+            static fn (IPAddress $ip): string => (string) $ip,
+            \iterator_to_array($sub->hostRange())
+        );
+
+        // Then
+        $this->assertSame($ip_addresses, $addresses);
     }
 
     /**

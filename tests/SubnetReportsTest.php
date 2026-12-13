@@ -658,6 +658,7 @@ class SubnetReportsTest extends \PHPUnit\Framework\TestCase
     {
         return [
             'class A classful'  => ['ip' => '10.0.0.0', 'prefix' => 8, 'expectedClassfulLine' => "Classful:                    Yes\n"],
+            'class B classful'  => ['ip' => '172.16.0.0', 'prefix' => 16, 'expectedClassfulLine' => "Classful:                    Yes\n"],
             'class C subnetted' => ['ip' => '192.168.1.0', 'prefix' => 25, 'expectedClassfulLine' => "Classful:                    No (subnetted/supernetted)\n"],
         ];
     }

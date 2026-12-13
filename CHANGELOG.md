@@ -2,6 +2,9 @@
 
 ## v5.3.1 - Unreleased
 
+### Improvements
+- **IANA special-purpose registry snapshot**: Refreshed to the registry last updated 2026-12-08, which adds a source reference to `192.0.0.8/32`; `isGloballyReachable()` results are unchanged
+
 ### Fixed
 - **`SubnetAllocator` performance**: `allocate()` and `allocateByPrefix()` update the free space in place after each placement instead of recomputing it, so large allocations in fragmented free space (many scattered reservations) no longer slow down quadratically; plans and exception messages are unchanged
 - **64-bit runtime check**. Like `IPAddress`, the `SubnetMask` and `WildcardMask` constructors throw `\RuntimeException` on 32-bit PHP before computing masks. Previously, `new WildcardMask(0)` could produce `-1`. `SubnetParser::optimalPrefixForHosts()` and `SubnetParser::fromHostCount()` now throw the same exception before performing host-count arithmetic.

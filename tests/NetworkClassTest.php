@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IPv4\Tests;
 
 use IPv4\NetworkClass;
+use IPv4\SubnetMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -387,14 +388,13 @@ class NetworkClassTest extends \PHPUnit\Framework\TestCase
         // Given - A unicast network class (A, B, or C)
 
         // When
-        $actualPrefix = $class->getDefaultPrefix();
+        $actualPrefix        = $class->getDefaultPrefix();
+        $addressesPerNetwork = SubnetMask::fromString((string) $class->getDefaultMask())->wildcardMask()->asInteger() + 1;
 
         // Then
         $this->assertSame($expectedPrefix, $actualPrefix);
 
-        // And - Verify the addresses per network calculation
-        $hostBits = 32 - $expectedPrefix;
-        $addressesPerNetwork = 1 << $hostBits;
+        // And - the default mask spans the expected number of addresses per network
         $this->assertSame($expectedAddressesPerNetwork, $addressesPerNetwork);
     }
 

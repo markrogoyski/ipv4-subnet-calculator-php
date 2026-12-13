@@ -23,7 +23,7 @@ final class SpecialPurposeRegistry
     /**
      * "Last Updated" date of the registry this table was taken from.
      */
-    public const SNAPSHOT_DATE = '2025-10-09';
+    public const SNAPSHOT_DATE = '2026-12-08';
 
     /**
      * Registry entries: network, prefix, globally reachable (null if blank), name, source.
@@ -40,7 +40,7 @@ final class SpecialPurposeRegistry
         [0xAC_10_00_00, 12, false, 'Private-Use',                                'RFC 1918'],
         [0xC0_00_00_00, 24, false, 'IETF Protocol Assignments',                  'RFC 6890, Section 2.1'],
         [0xC0_00_00_00, 29, false, 'IPv4 Service Continuity Prefix',             'RFC 7335'],
-        [0xC0_00_00_08, 32, false, 'IPv4 dummy address',                         'RFC 7600'],
+        [0xC0_00_00_08, 32, false, 'IPv4 dummy address',                         'RFC 7600; RFC-ietf-intarea-v4-via-v6-12'],
         [0xC0_00_00_09, 32, true,  'Port Control Protocol Anycast',              'RFC 7723'],
         [0xC0_00_00_0A, 32, true,  'Traversal Using Relays around NAT Anycast',  'RFC 8155'],
         [0xC0_00_00_AA, 32, false, 'NAT64/DNS64 Discovery',                      'RFC 8880; RFC 7050, Section 2.2'],

@@ -35,21 +35,25 @@ Version 5 introduces a major architectural refactoring:
 | **Return Types** | Strings/arrays | Immutable value objects |
 | **Format Methods** | Multiple methods per concept | Single method returning value object with format methods |
 | **Classification** | `getAddressType()`, `getNetworkClass()` return strings | `addressType()`, `networkClass()` return enums |
+| **Exceptions** | `\UnexpectedValueException` for an invalid IP or prefix; `\RuntimeException` from `split()` | `\InvalidArgumentException` (see [Exceptions](#exceptions)) |
+| **Reports** | `ip_address_type`, `number_of_addressable_hosts`, ... | Renamed keys and labels (see [Reports](#reports)) |
 
 ## Quick Migration
 
 ### Creating Subnets
 
+The examples below use the IP address `192.168.1.100` in the `192.168.1.0/24` network.
+
 ```php
 // v4.x
-$subnet = IPv4\SubnetCalculatorFactory::fromCidr('192.168.1.0/24');
-$subnet = new IPv4\SubnetCalculator('192.168.1.0', 24);
-$subnet = IPv4\SubnetCalculatorFactory::fromMask('192.168.1.0', '255.255.255.0');
+$subnet = IPv4\SubnetCalculatorFactory::fromCidr('192.168.1.100/24');
+$subnet = new IPv4\SubnetCalculator('192.168.1.100', 24);
+$subnet = IPv4\SubnetCalculatorFactory::fromMask('192.168.1.100', '255.255.255.0');
 
 // v5.0
-$subnet = IPv4\Subnet::fromCidr('192.168.1.0/24');
-$subnet = new IPv4\Subnet('192.168.1.0', 24);
-$subnet = IPv4\SubnetParser::fromMask('192.168.1.0', '255.255.255.0');
+$subnet = IPv4\Subnet::fromCidr('192.168.1.100/24');
+$subnet = new IPv4\Subnet('192.168.1.100', 24);
+$subnet = IPv4\SubnetParser::fromMask('192.168.1.100', '255.255.255.0');
 ```
 
 ### Basic Network Information
@@ -96,10 +100,14 @@ $ip->asArray();    // ['192', '168', '1', '100']
 ```php
 // v4.x
 $subnet->isIPAddressInSubnet('192.168.1.100');
+$subnet->isIPAddressInSubnet('not-an-ip');  // false
 
 // v5.0
 $subnet->containsIP('192.168.1.100');
+$subnet->containsIP('not-an-ip');           // throws \InvalidArgumentException
 ```
+
+`containsIP()` validates its argument: a malformed address, such as an IPv6 client address, throws instead of returning `false`. Validate untrusted input first, or catch `\InvalidArgumentException`.
 
 ### Ranges and Iteration
 
@@ -181,6 +189,50 @@ $subnet->toArray();
 $subnet->toJson();
 $subnet->toPrintable();
 echo $subnet->toPrintable();  // echo $subnet alone prints only the CIDR
+```
+
+The report contents changed too. Code that reads report keys, or stored JSON reports, must use the new names:
+
+| v4.x array/JSON key | v5.0 array/JSON key |
+|---------------------|---------------------|
+| `ip_address_with_network_size` (input IP, e.g. `192.168.1.100/24`) | `cidr` (network address, e.g. `192.168.1.0/24`) |
+| `ip_address_type` | `address_type` |
+| `number_of_ip_addresses` | `address_count` |
+| `number_of_addressable_hosts` | `host_count` |
+| `ip_address_range` (`[first, last]`) | `network_address` (first address only; the last is `broadcast_address`) |
+| `ipv4_arpa_domain` | `arpa_domain` |
+
+The other keys (`ip_address`, `network_class`, `subnet_mask`, `wildcard_mask`, `network_portion`, `host_portion`, `network_size`, `broadcast_address`, `min_host`, `max_host`) are unchanged.
+
+In the printable report, the header shows the network CIDR (`192.168.1.0/24`) instead of the input IP, `IP Address Type:` became `Address Type:`, and `IPv4 ARPA Domain:` became `ARPA Domain:`.
+
+### Exceptions
+
+v5 throws different exception classes in these cases:
+
+| Case | v4.x | v5.0 |
+|------|------|------|
+| Invalid IP address or prefix when creating a subnet | `\UnexpectedValueException` | `\InvalidArgumentException` |
+| `split()` with an invalid prefix | `\RuntimeException` | `\InvalidArgumentException` |
+| `isIPAddressInSubnet()` / `containsIP()` with a malformed IP | returns `false` | `\InvalidArgumentException` |
+| `getSubnetJsonReport()` / `toJson()` encoding failure | `\RuntimeException` | `\JsonException` |
+
+`\InvalidArgumentException` is a `\LogicException`, and `\JsonException` extends `\Exception` directly; neither is a `\RuntimeException` or `\UnexpectedValueException`, so v4 `catch` blocks no longer catch these errors:
+
+```php
+// v4.x
+try {
+    $subnet = IPv4\SubnetCalculatorFactory::fromCidr($input);
+} catch (\UnexpectedValueException $e) {
+    // reject input
+}
+
+// v5.0
+try {
+    $subnet = IPv4\Subnet::fromCidr($input);
+} catch (\InvalidArgumentException $e) {
+    // reject input
+}
 ```
 
 ## SubnetCalculatorFactory Split (v5 Architecture Update)
@@ -290,7 +342,7 @@ $summary = Subnets::summarize($subnets);
 | `getAddressableHostRange()` | `hostRange()` | `IPRange` (iterable) |
 | `getAllIPAddresses()` | `addressRange()` | `IPRange` (iterable) |
 | `getAllHostIPAddresses()` | `hostRange()` | `IPRange` (iterable) |
-| `isIPAddressInSubnet($ip)` | `containsIP($ip)` | bool |
+| `isIPAddressInSubnet($ip)` | `containsIP($ip)` | bool (throws `\InvalidArgumentException` for a malformed IP; v4 returned `false`) |
 | `getNextSubnet()` | `next()` | `Subnet` |
 | `getPreviousSubnet()` | `previous()` | `Subnet` |
 | `getAdjacentSubnets($n)` | `adjacent($n)` | `Subnet[]` |
@@ -371,7 +423,7 @@ The `192.88.99.2/32` exception for the 6a44 relay anycast address was added in v
 
 ### Network Operations (Unchanged)
 
-These methods remain the same in both versions:
+These methods keep the same name and return the same results in both versions. The one difference is that `split()` throws `\InvalidArgumentException` instead of `\RuntimeException` for an invalid prefix (see [Exceptions](#exceptions)):
 
 - `overlaps($other)`
 - `contains($other)`

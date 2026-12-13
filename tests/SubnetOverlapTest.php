@@ -534,14 +534,13 @@ class SubnetOverlapTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * If two subnets overlap but neither contains the other, both overlap checks are true but contains checks are false
+     * CIDR blocks cannot partially overlap: when two subnets overlap, one contains the other
      */
     #[Test]
-    public function testOverlapWithoutContainment(): void
+    public function testOverlapImpliesContainmentForCidrBlocks(): void
     {
-        // Note: With strict CIDR subnets, if two subnets overlap, one must contain the other
-        // or they must be equal. This is because CIDR subnets are hierarchical.
-        // This test verifies that overlap implies containment relationship for CIDR.
+        // Note: CIDR subnets are hierarchical, so overlapping subnets are either equal
+        // or one contains the other. Overlap without containment cannot occur.
 
         // Given - /24 and /25 from same range
         $larger  = Subnet::fromCidr('192.168.1.0/24');

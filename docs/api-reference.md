@@ -63,6 +63,8 @@ new Subnet(string|IPAddress $ipAddress, int $networkSize): Subnet
 ```
 Create a subnet from IP address and prefix length.
 
+Throws `\InvalidArgumentException` if the IP address is invalid or the network size is outside 0–32.
+
 **Parameters:**
 - `$ipAddress` - IP address in dotted decimal format, or an `IPAddress`
 - `$networkSize` - CIDR prefix (0-32)
@@ -78,6 +80,8 @@ $subnet = new Subnet(new IPAddress('192.168.1.100'), 24);
 Subnet::fromCidr(string $cidr): Subnet
 ```
 Create a subnet from CIDR notation.
+
+Throws `\InvalidArgumentException` if the CIDR notation is invalid.
 
 **Parameters:**
 - `$cidr` - CIDR notation (e.g., '192.168.1.0/24')
@@ -795,6 +799,8 @@ toJson(): string
 ```
 Get subnet information as JSON string.
 
+Throws `\JsonException` if encoding fails.
+
 #### toPrintable()
 ```php
 toPrintable(): string
@@ -1115,7 +1121,7 @@ new IPAddress(string|int $ipAddress): IPAddress
 ```
 Create an IP address from dotted decimal format or its unsigned 32-bit integer value.
 A string is always parsed as dotted decimal, so a numeric string such as `'3232235876'` is rejected.
-Throws `\InvalidArgumentException` if the string is not a valid IPv4 address or the integer is outside `0` to `4294967295`.
+Throws `\InvalidArgumentException` if the string is not a valid IPv4 address or the integer is outside `0` to `4294967295`, and `\RuntimeException` on 32-bit PHP.
 
 **Example:**
 ```php
@@ -1129,7 +1135,7 @@ IPAddress::fromInteger(int $integer): IPAddress
 ```
 Create an IP address from its unsigned 32-bit integer value (the inverse of `asInteger()`).
 Equivalent to `new IPAddress($integer)`.
-Throws `\InvalidArgumentException` if the integer is outside `0` to `4294967295`.
+Throws `\InvalidArgumentException` if the integer is outside `0` to `4294967295`, and `\RuntimeException` on 32-bit PHP.
 
 **Example:**
 ```php
@@ -1277,6 +1283,7 @@ $previous = (new IPAddress('10.0.1.0'))->previous();  // 10.0.0.255
 ```php
 new SubnetMask(int $prefix): SubnetMask
 ```
+Throws `\InvalidArgumentException` if the prefix is outside 0–32, and `\RuntimeException` on 32-bit PHP.
 
 **Example:**
 ```php
@@ -1332,6 +1339,7 @@ Same as IPAddress: `asQuads()`, `asArray()`, `asHex()`, `asBinary()`, `asInteger
 ```php
 new WildcardMask(int $prefix): WildcardMask
 ```
+Throws `\InvalidArgumentException` if the prefix is outside 0–32, and `\RuntimeException` on 32-bit PHP.
 
 **Example:**
 ```php
@@ -1346,7 +1354,7 @@ WildcardMask::fromString(string $wildcardMask): WildcardMask
 ```
 Create a wildcard mask from dotted-quad notation.
 
-Throws `\InvalidArgumentException` if the mask is not a valid dotted quad or is non-contiguous. Non-contiguous ACL wildcards such as `0.0.255.0` are rejected because they do not describe a single subnet; see [Wildcard Mask](core-features.md#wildcard-mask).
+Throws `\InvalidArgumentException` if the mask is not a valid dotted quad or is non-contiguous, and `\RuntimeException` on 32-bit PHP. Non-contiguous ACL wildcards such as `0.0.255.0` are rejected because they do not describe a single subnet; see [Wildcard Mask](core-features.md#wildcard-mask).
 
 **Example:**
 ```php

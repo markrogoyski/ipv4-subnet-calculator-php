@@ -498,7 +498,7 @@ Policy notes:
 
 ### Registry Snapshot
 
-The library uses a checked-in snapshot of the registry, last updated by IANA on **2025-10-09**; it never fetches the registry at runtime. To refresh it:
+The library uses a checked-in snapshot of the registry, last updated by IANA on **2026-12-08**; it never fetches the registry at runtime. To refresh it:
 
 1. Recheck the live registry and its footnotes, and note its "Last Updated" date.
 2. Review every added, removed or changed row, especially the "Globally Reachable" column and blank fields.

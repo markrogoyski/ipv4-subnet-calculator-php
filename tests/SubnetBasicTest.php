@@ -399,6 +399,7 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
     {
         // Then
         $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("Network size must be between 0 and 32, got {$network_size}");
 
         // When
         $sub = new Subnet('192.168.112.203', $network_size);
