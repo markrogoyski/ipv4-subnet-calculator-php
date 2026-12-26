@@ -441,6 +441,71 @@ class SubnetAllocatorTest extends TestCase
     }
 
     /**
+     * Failure messages quote at most the first 512 bytes of a requirement name
+     *
+     * @param string                   $method
+     * @param mixed                    $size
+     * @param array<string>            $reservedCidrs
+     * @param class-string<\Throwable> $expectedException
+     * @param string                   $expectedMessage
+     */
+    #[Test]
+    #[DataProvider('dataProviderForOversizedNames')]
+    public function failureMessagesQuoteAtMost512BytesOfRequirementName(
+        string $method,
+        mixed $size,
+        array $reservedCidrs,
+        string $expectedException,
+        string $expectedMessage
+    ): void {
+        // Given
+        $parent = Subnet::fromCidr('10.0.0.0/24');
+        $reserved = \array_map(Subnet::fromCidr(...), $reservedCidrs);
+        $name = \str_repeat('n', 600);
+
+        // Then
+        $this->expectException($expectedException);
+        $this->expectExceptionMessageMatches('/\A' . \preg_quote($expectedMessage, '/') . '\z/');
+
+        // When
+        SubnetAllocator::$method($parent, [$name => $size], $reserved);
+    }
+
+    /**
+     * @return array<string, array{string, mixed, array<string>, class-string<\Throwable>, string}>
+     */
+    public static function dataProviderForOversizedNames(): array
+    {
+        $quoted = "'" . \str_repeat('n', 512) . "...'";
+
+        return [
+            'non-int host count'  => ['allocate', '5', [], \InvalidArgumentException::class, "Requirement {$quoted} host count must be an int, got string"],
+            'zero host count'     => ['allocate', 0, [], \InvalidArgumentException::class, "Requirement {$quoted}: Host count must be positive, got 0"],
+            'non-int prefix'      => ['allocateByPrefix', '24', [], \InvalidArgumentException::class, "Requirement {$quoted} prefix must be an int, got string"],
+            'out-of-range prefix' => ['allocateByPrefix', 33, [], \InvalidArgumentException::class, "Requirement {$quoted} prefix must be between 0 and 32, got 33"],
+            'no free space'       => ['allocateByPrefix', 24, ['10.0.0.0/24'], \RuntimeException::class, "Cannot allocate {$quoted} as a /24: no free space remains"],
+            'no block big enough' => ['allocateByPrefix', 23, [], \RuntimeException::class, "Cannot allocate {$quoted} as a /23: largest free block is a /24 (256 free addresses in 1 block)"],
+        ];
+    }
+
+    /**
+     * Only messages shorten a long requirement name: the plan keeps it whole
+     */
+    #[Test]
+    public function allocateKeepsLongRequirementNamesWhole(): void
+    {
+        // Given - Two names that differ only after their first 512 bytes
+        $parent = Subnet::fromCidr('10.0.0.0/24');
+        $names = [\str_repeat('n', 600) . 'a', \str_repeat('n', 600) . 'b'];
+
+        // When
+        $plan = SubnetAllocator::allocate($parent, [$names[0] => 100, $names[1] => 50]);
+
+        // Then
+        $this->assertSame($names, \array_keys($plan->allocations()));
+    }
+
+    /**
      * AllocationPlan rejects parts of the wrong shape when constructed directly
      *
      * @param array<mixed> $allocations

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IPv4;
 
+use IPv4\Internal\Assert;
+
 /**
  * Immutable RFC 2317 classless reverse-DNS delegation data for a /25–/32 block.
  *
@@ -49,7 +51,7 @@ final class ReverseDnsDelegation implements \JsonSerializable
             $childLabel = ($start & 0xFF) . '-' . ($end & 0xFF);
         } elseif (!self::isValidLabel($childLabel)) {
             throw new \InvalidArgumentException(
-                "Invalid child zone label '{$childLabel}': expected 1-63 letters, digits or hyphens, "
+                "Invalid child zone label '" . Assert::excerpt($childLabel) . "': expected 1-63 letters, digits or hyphens, "
                 . 'not all digits, beginning and ending with a letter or digit'
             );
         }

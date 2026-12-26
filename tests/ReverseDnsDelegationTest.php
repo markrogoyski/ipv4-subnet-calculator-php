@@ -249,6 +249,24 @@ class ReverseDnsDelegationTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * classlessDelegation quotes at most 512 bytes of an oversized invalid label
+     */
+    #[Test]
+    public function classlessDelegationQuotesAtMost512BytesOfInvalidChildLabel(): void
+    {
+        // Given
+        $subnet = Subnet::fromCidr('192.0.2.64/26');
+        $label = \str_repeat('a', 600);
+
+        // Then - The message quotes the label's first 512 bytes, then "..."
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/\A' . \preg_quote("Invalid child zone label '" . \str_repeat('a', 512) . "...': expected", '/') . '/');
+
+        // When
+        $subnet->classlessDelegation($label);
+    }
+
+    /**
      * classlessDelegation rejects prefixes /0 to /24, which are not classless within a /24 parent
      *
      * @param string $cidr

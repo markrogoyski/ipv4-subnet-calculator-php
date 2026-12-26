@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IPv4\Tests;
 
 use IPv4\SubnetMask;
+use IPv4\Tests\Fixtures\CoerciveModeCaller;
 use IPv4\WildcardMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -109,6 +110,91 @@ class SubnetMaskTest extends \PHPUnit\Framework\TestCase
         // Then
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage("Invalid subnet mask format: '{$subnetMask}'");
+
+        // When
+        SubnetMask::fromString($subnetMask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringRejectsWildcardMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A WildcardMask passed from a file without strict_types, where PHP would cast it to its dotted quad
+        $mask = new WildcardMask($prefix);
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\SubnetMask|string, IPv4\WildcardMask given');
+
+        // When
+        CoerciveModeCaller::subnetMaskFromString($mask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringRejectsWildcardMaskWhenCalledByArrayMap(int $prefix): void
+    {
+        // Given - fromString() as a callable, which array_map() calls in coercive typing mode
+        $callback = [SubnetMask::class, 'fromString'];
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\SubnetMask|string, IPv4\WildcardMask given');
+
+        // When
+        \array_map($callback, [new WildcardMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringReturnsGivenSubnetMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A SubnetMask, passed from a file without strict_types
+        $mask = new SubnetMask($prefix);
+
+        // When
+        $fromString = CoerciveModeCaller::subnetMaskFromString($mask);
+
+        // Then
+        $this->assertSame($mask, $fromString);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringReturnsGivenSubnetMaskFromStrictTypesCaller(int $prefix): void
+    {
+        // Given - A SubnetMask, passed from this strict_types file
+        $mask = new SubnetMask($prefix);
+
+        // When
+        $fromString = SubnetMask::fromString($mask);
+
+        // Then
+        $this->assertSame($mask, $fromString);
+    }
+
+    /**
+     * @return array<string, array{int}> [prefix]
+     */
+    public static function dataProviderForAllPrefixesOfMaskType(): array
+    {
+        $cases = [];
+        for ($prefix = 0; $prefix <= 32; $prefix++) {
+            $cases["/{$prefix}"] = [$prefix];
+        }
+
+        return $cases;
+    }
+
+    #[Test]
+    public function testFromStringQuotesAtMost512BytesOfInvalidInput(): void
+    {
+        // Given - An invalid mask string longer than 512 bytes
+        $subnetMask = \str_repeat('2', 600);
+
+        // Then - The message quotes its first 512 bytes, then "..."
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/\A' . \preg_quote("Invalid subnet mask format: '" . \str_repeat('2', 512) . "...'", '/') . '\z/');
 
         // When
         SubnetMask::fromString($subnetMask);

@@ -29,12 +29,13 @@ final class SubnetParser
      * @return Subnet
      *
      * @throws \InvalidArgumentException If subnet mask is invalid or non-contiguous
+     * @throws \TypeError If the subnet mask is a WildcardMask
      */
-    public static function fromMask(string|IPAddress $ipAddress, string|SubnetMask $subnetMask): Subnet
+    public static function fromMask(string|IPAddress $ipAddress, string|Mask $subnetMask): Subnet
     {
-        $networkSize = $subnetMask instanceof SubnetMask
-            ? $subnetMask->prefix()
-            : SubnetMask::fromString($subnetMask)->prefix();
+        // Typed string|Mask, not string|SubnetMask, so a WildcardMask reaches SubnetMask::fromString() as an object and
+        // is rejected there: coercive typing mode would otherwise cast it to its dotted quad before this method runs
+        $networkSize = SubnetMask::fromString($subnetMask)->prefix();
 
         return new Subnet($ipAddress, $networkSize);
     }
@@ -48,12 +49,12 @@ final class SubnetParser
      * @return Subnet
      *
      * @throws \InvalidArgumentException If wildcard mask is invalid or non-contiguous
+     * @throws \TypeError If the wildcard mask is a SubnetMask
      */
-    public static function fromWildcardMask(string|IPAddress $ipAddress, string|WildcardMask $wildcardMask): Subnet
+    public static function fromWildcardMask(string|IPAddress $ipAddress, string|Mask $wildcardMask): Subnet
     {
-        $networkSize = $wildcardMask instanceof WildcardMask
-            ? $wildcardMask->prefix()
-            : WildcardMask::fromString($wildcardMask)->prefix();
+        // Typed string|Mask for the reason given in fromMask(): WildcardMask::fromString() rejects a SubnetMask
+        $networkSize = WildcardMask::fromString($wildcardMask)->prefix();
 
         return new Subnet($ipAddress, $networkSize);
     }

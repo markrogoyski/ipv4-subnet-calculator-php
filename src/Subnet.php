@@ -64,9 +64,10 @@ final class Subnet implements \JsonSerializable, \Stringable
      */
     public static function fromCidr(string $cidr): self
     {
+        // Quote at most an excerpt of the input: messages that repeated it whole held extra full-size copies
         if (!\str_contains($cidr, '/')) {
             throw new \InvalidArgumentException(
-                "Invalid CIDR notation: missing '/' in '{$cidr}'"
+                "Invalid CIDR notation: missing '/' in '" . Assert::excerpt($cidr) . "'"
             );
         }
 
@@ -76,26 +77,26 @@ final class Subnet implements \JsonSerializable, \Stringable
 
         if (\count($parts) !== 2) {
             throw new \InvalidArgumentException(
-                "Invalid CIDR notation: multiple '/' found in '{$cidr}'"
+                "Invalid CIDR notation: multiple '/' found in '" . Assert::excerpt($cidr) . "'"
             );
         }
 
         [$ipAddress, $prefix] = $parts;
 
-        $digits = \str_starts_with($prefix, '-') ? \substr($prefix, 1) : $prefix;
-
-        if (!Assert::isDecimal($digits)) {
+        // Leading zeros are rejected to match IPAddress, which refuses them as octal-ambiguous. The
+        // possessive *+ keeps PCRE from backtracking through a long run of digits that a non-digit follows
+        if (\preg_match('/\A-?(?:0|[1-9][0-9]*+)\z/', $prefix) !== 1) {
             throw new \InvalidArgumentException(
-                "Invalid CIDR notation: prefix must be an integer in '{$cidr}'"
+                "Invalid CIDR notation: prefix must be an integer in '" . Assert::excerpt($cidr) . "'"
             );
         }
 
-        // Range-check the digits before casting: (int) clamps a long prefix to PHP_INT_MAX, but one beyond float
+        // Check the sign and length before casting: (int) clamps a long prefix to PHP_INT_MAX, but one beyond float
         // range (e.g., 309 nines) overflows to INF, which casts to 0; with leading zeros rejected, a valid prefix
         // has at most two digits
-        if ($digits !== $prefix || \strlen($digits) > 2 || (int) $digits > 32) {
+        if (\str_starts_with($prefix, '-') || \strlen($prefix) > 2 || (int) $prefix > 32) {
             throw new \InvalidArgumentException(
-                "Invalid CIDR notation: prefix must be between 0 and 32 in '{$cidr}'"
+                "Invalid CIDR notation: prefix must be between 0 and 32 in '" . Assert::excerpt($cidr) . "'"
             );
         }
 

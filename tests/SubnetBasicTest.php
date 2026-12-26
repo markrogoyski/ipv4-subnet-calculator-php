@@ -659,20 +659,30 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
         Subnet::fromCidr($cidr);
     }
 
+    /**
+     * @param string $head            Start of the CIDR
+     * @param string $repeated        Character repeated after it
+     * @param int    $count           Number of repetitions
+     * @param string $expectedMessage Exception message, quoting at most 512 bytes of the input
+     */
     #[Test]
-    public function testFromCidrRejectsManySlashesWithoutExhaustingMemory(): void
-    {
+    #[DataProvider('dataProviderForOversizedCidr')]
+    public function testFromCidrRejectsOversizedInputWithoutExhaustingMemory(
+        string $head,
+        string $repeated,
+        int $count,
+        string $expectedMessage
+    ): void {
         // Given - A child PHP process with a fixed 64 MiB memory limit, so the result does not depend on this suite's
-        //         memory use, and an unbounded split's fatal error fails this test instead of aborting the suite
-        // And - It parses 8 MiB of slashes, which an unbounded split would expand to an array of about 256 MiB, and
-        //       prints a short result rather than the 8 MiB exception message
+        //         memory use, and a fatal error fails this test instead of aborting the suite
+        // And - It parses a CIDR of several MiB and prints the exception message only if it is short
         $script = <<<'PHP'
             require $argv[1];
             try {
-                \IPv4\Subnet::fromCidr(\str_repeat('/', 8 * 1024 * 1024));
+                \IPv4\Subnet::fromCidr($argv[2] . \str_repeat($argv[3], (int) $argv[4]));
                 echo 'no exception';
             } catch (\InvalidArgumentException $e) {
-                echo \str_contains($e->getMessage(), "multiple '/'") ? 'rejected' : 'wrong message';
+                echo \strlen($e->getMessage()) <= 1024 ? $e->getMessage() : 'message quotes the whole input';
             }
             PHP;
         $command = [
@@ -681,7 +691,7 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
             '-d', 'display_errors=stdout',
             '-d', 'log_errors=0',
             '-r', $script,
-            '--', __DIR__ . '/bootstrap.php',
+            '--', __DIR__ . '/bootstrap.php', $head, $repeated, (string) $count,
         ];
 
         // When
@@ -692,8 +702,87 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
         $exitCode = \proc_close($process);
 
         // Then
-        $this->assertSame('rejected', \trim((string) $output));
+        $this->assertSame($expectedMessage, \trim((string) $output));
         $this->assertSame(0, $exitCode);
+    }
+
+    /**
+     * @return array<string, array{string, string, int, string}> [head, repeated, count, expectedMessage]
+     */
+    public static function dataProviderForOversizedCidr(): array
+    {
+        return [
+            // An unbounded split would expand 8 MiB of slashes to an array of about 256 MiB
+            'many slashes' => [
+                '',
+                '/',
+                8 * 1024 * 1024,
+                "Invalid CIDR notation: multiple '/' found in '" . \str_repeat('/', 512) . "...'",
+            ],
+            // Peaks near 44 MiB with the input and explode()'s copy of its prefix; copying the prefix again to validate
+            // it, or quoting the whole input in the message, would need about 66 MiB
+            'long negative prefix' => [
+                '0.0.0.0/-',
+                '1',
+                22 * 1024 * 1024,
+                "Invalid CIDR notation: prefix must be between 0 and 32 in '0.0.0.0/-" . \str_repeat('1', 503) . "...'",
+            ],
+        ];
+    }
+
+    /**
+     * @param string $cidr
+     * @param string $expectedMessage
+     */
+    #[Test]
+    #[DataProvider('dataProviderForLongInvalidCidr')]
+    public function testFromCidrQuotesAtMost512BytesOfInvalidInput(string $cidr, string $expectedMessage): void
+    {
+        // Given - Invalid CIDR input longer than 512 bytes
+
+        // Then - The message quotes its first 512 bytes, then "..."
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/\A' . \preg_quote($expectedMessage, '/') . '\z/');
+
+        // When
+        Subnet::fromCidr($cidr);
+    }
+
+    #[Test]
+    public function testFromCidrValidatesLongPrefixWithoutPcreError(): void
+    {
+        // Given - 2 MiB of digits followed by a letter, on which a backtracking pattern exhausts PCRE's backtrack limit
+        $cidr = '0.0.0.0/' . \str_repeat('1', 2 * 1024 * 1024) . 'x';
+
+        // When
+        try {
+            Subnet::fromCidr($cidr);
+            $this->fail('Expected an InvalidArgumentException');
+        } catch (\InvalidArgumentException) {
+            $pcreError = \preg_last_error_msg();
+        }
+
+        // Then
+        $this->assertSame('No error', $pcreError);
+    }
+
+    /**
+     * @return array<string, array{string, string}> [cidr, expectedMessage]
+     */
+    public static function dataProviderForLongInvalidCidr(): array
+    {
+        $digits = \str_repeat('1', 600);
+
+        return [
+            'missing slash'       => [$digits, "Invalid CIDR notation: missing '/' in '" . \str_repeat('1', 512) . "...'"],
+            'multiple slashes'    => ["0.0.0.0/1/{$digits}", "Invalid CIDR notation: multiple '/' found in '0.0.0.0/1/" . \str_repeat('1', 502) . "...'"],
+            'non-integer prefix'  => ["0.0.0.0/x{$digits}", "Invalid CIDR notation: prefix must be an integer in '0.0.0.0/x" . \str_repeat('1', 503) . "...'"],
+            'out-of-range prefix' => ["0.0.0.0/{$digits}", "Invalid CIDR notation: prefix must be between 0 and 32 in '0.0.0.0/" . \str_repeat('1', 504) . "...'"],
+            'negative prefix'     => ["0.0.0.0/-{$digits}", "Invalid CIDR notation: prefix must be between 0 and 32 in '0.0.0.0/-" . \str_repeat('1', 503) . "...'"],
+            'invalid address'     => ["{$digits}/24", "Invalid IPv4 address: '" . \str_repeat('1', 512) . "...'"],
+            'letter after digits' => ['0.0.0.0/' . \str_repeat('1', 2 * 1024 * 1024) . 'x', "Invalid CIDR notation: prefix must be an integer in '0.0.0.0/" . \str_repeat('1', 504) . "...'"],
+            'exactly 512 bytes'   => ['0.0.0.0/' . \str_repeat('1', 504), "Invalid CIDR notation: prefix must be between 0 and 32 in '0.0.0.0/" . \str_repeat('1', 504) . "'"],
+        ];
     }
 
     #[Test]
@@ -748,6 +837,7 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
     {
         return [
             'whitespace prefix' => ['192.168.1.0/ 24'],
+            'trailing newline'  => ["192.168.1.0/24\n"],
             'fractional prefix' => ['192.168.1.0/24.0'],
         ];
     }

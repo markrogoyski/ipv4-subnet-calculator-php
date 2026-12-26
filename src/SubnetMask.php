@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IPv4;
 
+use IPv4\Internal\Assert;
 use IPv4\Internal\Platform;
 
 /**
@@ -47,20 +48,36 @@ final class SubnetMask implements Mask
     /**
      * Create a subnet mask from dotted-quad notation.
      *
-     * @param string $subnetMask Subnet mask in dotted quad notation (e.g., "255.255.255.0")
+     * @param string|SubnetMask $subnetMask Subnet mask in dotted quad notation (e.g., "255.255.255.0"), or a SubnetMask
      *
-     * @return self
+     * @return self The given object itself if it is already a SubnetMask
      *
      * @throws \InvalidArgumentException If the mask is not a dotted quad or is non-contiguous
      * @throws \RuntimeException If running on 32-bit PHP
+     * @throws \TypeError If given a WildcardMask
      */
-    public static function fromString(string $subnetMask): self
+    public static function fromString(string|Mask $subnetMask): self
     {
+        if ($subnetMask instanceof self) {
+            return $subnetMask;
+        }
+
+        // Typed string|Mask so a WildcardMask arrives as an object and is rejected: coercive typing mode would
+        // otherwise cast it to its dotted quad, which at /0 and /32 is the SubnetMask of the opposite prefix
+        if ($subnetMask instanceof Mask) {
+            throw new \TypeError(\sprintf(
+                '%s(): Argument #1 ($subnetMask) must be of type %s|string, %s given',
+                __METHOD__,
+                self::class,
+                \get_debug_type($subnetMask)
+            ));
+        }
+
         try {
             $maskInt = (new IPAddress($subnetMask))->asInteger();
         } catch (\InvalidArgumentException $e) {
             throw new \InvalidArgumentException(
-                "Invalid subnet mask format: '{$subnetMask}'",
+                "Invalid subnet mask format: '" . Assert::excerpt($subnetMask) . "'",
                 0,
                 $e
             );

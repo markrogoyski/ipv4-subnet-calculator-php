@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IPv4\Tests;
 
 use IPv4\SubnetMask;
+use IPv4\Tests\Fixtures\CoerciveModeCaller;
 use IPv4\WildcardMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -786,6 +787,91 @@ class WildcardMaskTest extends \PHPUnit\Framework\TestCase
         // Then
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExactExceptionMessage("Invalid wildcard mask format: '{$wildcardMask}'");
+
+        // When
+        WildcardMask::fromString($wildcardMask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringRejectsSubnetMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A SubnetMask passed from a file without strict_types, where PHP would cast it to its dotted quad
+        $mask = new SubnetMask($prefix);
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\WildcardMask|string, IPv4\SubnetMask given');
+
+        // When
+        CoerciveModeCaller::wildcardMaskFromString($mask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringRejectsSubnetMaskWhenCalledByArrayMap(int $prefix): void
+    {
+        // Given - fromString() as a callable, which array_map() calls in coercive typing mode
+        $callback = [WildcardMask::class, 'fromString'];
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\WildcardMask|string, IPv4\SubnetMask given');
+
+        // When
+        \array_map($callback, [new SubnetMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringReturnsGivenWildcardMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A WildcardMask, passed from a file without strict_types
+        $mask = new WildcardMask($prefix);
+
+        // When
+        $fromString = CoerciveModeCaller::wildcardMaskFromString($mask);
+
+        // Then
+        $this->assertSame($mask, $fromString);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixesOfMaskType')]
+    public function testFromStringReturnsGivenWildcardMaskFromStrictTypesCaller(int $prefix): void
+    {
+        // Given - A WildcardMask, passed from this strict_types file
+        $mask = new WildcardMask($prefix);
+
+        // When
+        $fromString = WildcardMask::fromString($mask);
+
+        // Then
+        $this->assertSame($mask, $fromString);
+    }
+
+    /**
+     * @return array<string, array{int}> [prefix]
+     */
+    public static function dataProviderForAllPrefixesOfMaskType(): array
+    {
+        $cases = [];
+        for ($prefix = 0; $prefix <= 32; $prefix++) {
+            $cases["/{$prefix}"] = [$prefix];
+        }
+
+        return $cases;
+    }
+
+    #[Test]
+    public function testFromStringQuotesAtMost512BytesOfInvalidInput(): void
+    {
+        // Given - An invalid mask string longer than 512 bytes
+        $wildcardMask = \str_repeat('0', 600);
+
+        // Then - The message quotes its first 512 bytes, then "..."
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExactExceptionMessage("Invalid wildcard mask format: '" . \str_repeat('0', 512) . "...'");
 
         // When
         WildcardMask::fromString($wildcardMask);

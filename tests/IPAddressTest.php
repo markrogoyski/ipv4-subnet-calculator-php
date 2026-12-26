@@ -75,6 +75,20 @@ class IPAddressTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Test]
+    public function testConstructorQuotesAtMost512BytesOfInvalidInput(): void
+    {
+        // Given - An invalid address string longer than 512 bytes
+        $invalidIp = \str_repeat('1', 600);
+
+        // Then - The message quotes its first 512 bytes, then "..."
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/\A' . \preg_quote("Invalid IPv4 address: '" . \str_repeat('1', 512) . "...'", '/') . '\z/');
+
+        // When
+        new IPAddress($invalidIp);
+    }
+
+    #[Test]
     #[DataProvider('dataProviderForFromInteger')]
     public function testFromIntegerCreatesCorrectIpAddress(int $integer, string $expectedIp): void
     {

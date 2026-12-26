@@ -8,6 +8,7 @@ use IPv4\IPAddress;
 use IPv4\Subnet;
 use IPv4\SubnetMask;
 use IPv4\SubnetParser;
+use IPv4\Tests\Fixtures\CoerciveModeCaller;
 use IPv4\WildcardMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -179,7 +180,7 @@ class SubnetParserTest extends TestCase
      * @param int $prefix
      */
     #[Test]
-    #[DataProvider('dataProviderForFromRangeAllPrefixes')]
+    #[DataProvider('dataProviderForAllPrefixes')]
     public function testFromRangeCalculatesCorrectPrefixForAllValidSizes(int $prefix): void
     {
         // Given a subnet with a known prefix
@@ -197,7 +198,7 @@ class SubnetParserTest extends TestCase
     /**
      * @return array[] [prefix]
      */
-    public static function dataProviderForFromRangeAllPrefixes(): array
+    public static function dataProviderForAllPrefixes(): array
     {
         $cases = [];
         for ($prefix = 0; $prefix <= 32; $prefix++) {
@@ -703,6 +704,94 @@ class SubnetParserTest extends TestCase
 
         // When
         SubnetParser::fromWildcardMask('invalid', '0.0.0.255');
+    }
+
+    /* ******************************************** *
+     * fromMask() and fromWildcardMask() - Mask Type
+     * ******************************************** */
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixes')]
+    public function testFromMaskRejectsWildcardMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A WildcardMask passed from a file without strict_types, where PHP would cast it to its dotted quad,
+        //         which at /0 and /32 is the subnet mask of the opposite prefix
+        $wildcardMask = new WildcardMask($prefix);
+
+        // Then - It is rejected as the wrong type, as it is under strict_types
+        $this->expectException(\TypeError::class);
+        $this->expectExactExceptionMessage(
+            'IPv4\SubnetMask::fromString(): Argument #1 ($subnetMask) must be of type IPv4\SubnetMask|string, IPv4\WildcardMask given'
+        );
+
+        // When
+        CoerciveModeCaller::fromMask('192.0.2.7', $wildcardMask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixes')]
+    public function testFromWildcardMaskRejectsSubnetMaskFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A SubnetMask passed from a file without strict_types, where PHP would cast it to its dotted quad,
+        //         which at /0 and /32 is the wildcard mask of the opposite prefix
+        $subnetMask = new SubnetMask($prefix);
+
+        // Then - It is rejected as the wrong type, as it is under strict_types
+        $this->expectException(\TypeError::class);
+        $this->expectExactExceptionMessage(
+            'IPv4\WildcardMask::fromString(): Argument #1 ($wildcardMask) must be of type IPv4\WildcardMask|string, IPv4\SubnetMask given'
+        );
+
+        // When
+        CoerciveModeCaller::fromWildcardMask('192.0.2.7', $subnetMask);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixes')]
+    public function testFromMaskRejectsWildcardMaskWhenCalledByArrayMap(int $prefix): void
+    {
+        // Given - fromMask() as a callable, which array_map() calls in coercive typing mode even from a strict_types file
+        $callback = [SubnetParser::class, 'fromMask'];
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\SubnetMask|string, IPv4\WildcardMask given');
+
+        // When
+        \array_map($callback, ['192.0.2.7'], [new WildcardMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixes')]
+    public function testFromWildcardMaskRejectsSubnetMaskWhenCalledByArrayMap(int $prefix): void
+    {
+        // Given - fromWildcardMask() as a callable, which array_map() calls in coercive typing mode even from a
+        //         strict_types file
+        $callback = [SubnetParser::class, 'fromWildcardMask'];
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\WildcardMask|string, IPv4\SubnetMask given');
+
+        // When
+        \array_map($callback, ['192.0.2.7'], [new SubnetMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForAllPrefixes')]
+    public function testMaskObjectsOfTheRightTypeAreAcceptedFromCoerciveModeCaller(int $prefix): void
+    {
+        // Given - A SubnetMask and a WildcardMask of the same prefix, passed from a file without strict_types
+        $subnetMask = new SubnetMask($prefix);
+        $wildcardMask = new WildcardMask($prefix);
+
+        // When
+        $fromMask = CoerciveModeCaller::fromMask('192.0.2.7', $subnetMask);
+        $fromWildcardMask = CoerciveModeCaller::fromWildcardMask('192.0.2.7', $wildcardMask);
+
+        // Then - Each produces the mask's own prefix
+        $this->assertSame($prefix, $fromMask->networkSize());
+        $this->assertSame($prefix, $fromWildcardMask->networkSize());
     }
 
     /**

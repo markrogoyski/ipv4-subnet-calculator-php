@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IPv4;
 
+use IPv4\Internal\Assert;
 use IPv4\Internal\IPv4;
 use IPv4\Internal\Platform;
 use IPv4\Internal\SpecialPurposeRegistry;
@@ -50,7 +51,7 @@ final class IPAddress implements \JsonSerializable, \Stringable
 
         if (\filter_var($ipAddress, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV4) === false) {
             throw new \InvalidArgumentException(
-                "Invalid IPv4 address: '{$ipAddress}'"
+                "Invalid IPv4 address: '" . Assert::excerpt($ipAddress) . "'"
             );
         }
 

@@ -177,12 +177,12 @@ final class SubnetAllocator
             self::assertName($name);
             if (!\is_int($prefix)) {
                 throw new \InvalidArgumentException(
-                    "Requirement '{$name}' prefix must be an int, got " . \get_debug_type($prefix)
+                    "Requirement '" . Assert::excerpt($name) . "' prefix must be an int, got " . \get_debug_type($prefix)
                 );
             }
             if ($prefix < 0 || $prefix > 32) {
                 throw new \InvalidArgumentException(
-                    "Requirement '{$name}' prefix must be between 0 and 32, got {$prefix}"
+                    "Requirement '" . Assert::excerpt($name) . "' prefix must be between 0 and 32, got {$prefix}"
                 );
             }
 
@@ -208,14 +208,14 @@ final class SubnetAllocator
             self::assertName($name);
             if (!\is_int($hostCount)) {
                 throw new \InvalidArgumentException(
-                    "Requirement '{$name}' host count must be an int, got " . \get_debug_type($hostCount)
+                    "Requirement '" . Assert::excerpt($name) . "' host count must be an int, got " . \get_debug_type($hostCount)
                 );
             }
 
             try {
                 $prefixes[$name] = SubnetParser::optimalPrefixForHosts($hostCount);
             } catch (\InvalidArgumentException $e) {
-                throw new \InvalidArgumentException("Requirement '{$name}': {$e->getMessage()}", 0, $e);
+                throw new \InvalidArgumentException("Requirement '" . Assert::excerpt($name) . "': {$e->getMessage()}", 0, $e);
             }
         }
 
@@ -277,7 +277,7 @@ final class SubnetAllocator
         // The cursor passed every block, so $before is the whole free list
         $free = $before;
         if ($free === []) {
-            throw new \RuntimeException("Cannot allocate '{$name}' as a /{$prefix}: no free space remains");
+            throw new \RuntimeException("Cannot allocate '" . Assert::excerpt($name) . "' as a /{$prefix}: no free space remains");
         }
 
         $largest = \min(\array_map(static fn (Subnet $block): int => $block->networkSize(), $free));
@@ -285,7 +285,7 @@ final class SubnetAllocator
         $blockCount = \count($free);
         throw new \RuntimeException(\sprintf(
             "Cannot allocate '%s' as a /%d: largest free block is a /%d (%d free %s in %d %s)",
-            $name,
+            Assert::excerpt($name),
             $prefix,
             $largest,
             $freeAddresses,
