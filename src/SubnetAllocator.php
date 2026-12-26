@@ -103,6 +103,11 @@ final class SubnetAllocator
         $reservedUnion = Subnets::aggregate($reserved);
         $free = Subnets::difference([$parent], $reservedUnion);
 
+        // Nothing to place: the free space is already final
+        if ($prefixes === []) {
+            return new AllocationPlan([], $reservedUnion, $free);
+        }
+
         // The free list is held as a gap buffer at a scan cursor: $before holds the blocks left of
         // the cursor in ascending order and $after the rest in descending order, so the free list
         // is $before followed by \array_reverse($after) and the block at the cursor is $after's
