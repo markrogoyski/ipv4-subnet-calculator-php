@@ -223,7 +223,7 @@ v5 throws different exception classes in these cases:
 // v4.x
 try {
     $subnet = IPv4\SubnetCalculatorFactory::fromCidr($input);
-} catch (\UnexpectedValueException $e) {
+} catch (\UnexpectedValueException | \InvalidArgumentException $e) {
     // reject input
 }
 
@@ -428,7 +428,7 @@ The `192.88.99.2/32` exception for the 6a44 relay anycast address was added in v
 
 ### Network Operations (Unchanged)
 
-These methods keep the same name and return the same results in both versions. The one difference is that `split()` throws `\InvalidArgumentException` instead of `\RuntimeException` for an invalid prefix (see [Exceptions](#exceptions)):
+These methods keep the same name and return the same results in both versions. There are two differences in `split()`: it throws `\InvalidArgumentException` instead of `\RuntimeException` for an invalid prefix (see [Exceptions](#exceptions)), and its parameter is now `$newPrefix`, so `split(networkSize: 25)` becomes `split(newPrefix: 25)`.
 
 - `overlaps($other)`
 - `contains($other)`
