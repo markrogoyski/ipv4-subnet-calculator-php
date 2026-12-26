@@ -719,8 +719,8 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
                 8 * 1024 * 1024,
                 "Invalid CIDR notation: multiple '/' found in '" . \str_repeat('/', 512) . "...'",
             ],
-            // Peaks near 44 MiB with the input and explode()'s copy of its prefix; copying the prefix again to validate
-            // it, or quoting the whole input in the message, would need about 66 MiB
+            // Peaks near 48 MiB: the input and explode()'s copy of its prefix (22 MiB each), plus the autoloader; copying
+            // the prefix again to validate it, or quoting the whole input in the message, would need about 70 MiB
             'long negative prefix' => [
                 '0.0.0.0/-',
                 '1',
