@@ -204,6 +204,8 @@ The report contents changed too. Code that reads report keys, or stored JSON rep
 
 The other keys (`ip_address`, `network_class`, `subnet_mask`, `wildcard_mask`, `network_portion`, `host_portion`, `network_size`, `broadcast_address`, `min_host`, `max_host`) are unchanged.
 
+`arpa_domain` and `arpaDomain()` use the input IP, as in v4 (`100.1.168.192.in-addr.arpa` for `192.168.1.100/24`). The exception is v5.0.0, which used the network address (`0.1.168.192.in-addr.arpa`); v5.1.0 restored the v4 behavior.
+
 In the printable report, the header shows the network CIDR (`192.168.1.0/24`) instead of the input IP, `IP Address Type:` became `Address Type:`, and `IPv4 ARPA Domain:` became `ARPA Domain:`.
 
 ### Exceptions
