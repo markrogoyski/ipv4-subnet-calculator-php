@@ -107,7 +107,7 @@ $subnet->containsIP('192.168.1.100');
 $subnet->containsIP('not-an-ip');           // throws \InvalidArgumentException
 ```
 
-`containsIP()` validates its argument: a malformed address, such as an IPv6 client address, throws instead of returning `false`. Validate untrusted input first, or catch `\InvalidArgumentException`.
+`containsIP()` validates its argument: a malformed address, such as an IPv6 client address, throws, where v4 returned a boolean (see [Exceptions](#exceptions)). Validate untrusted input first, or catch `\InvalidArgumentException`.
 
 ### Ranges and Iteration
 
@@ -237,7 +237,7 @@ try {
 
 `fromCidr()` already threw `\InvalidArgumentException` in v4 for a missing or extra `/` and for an empty or non-numeric prefix, and still does. Two prefix rules changed:
 
-- v4 accepted any numeric prefix and cast it to an integer, so `/024` was read as `/24` and `/2.5` as `/2`. v5 throws `\InvalidArgumentException` for both.
+- v4 accepted any numeric prefix and cast it to an integer, so `/2.5` was read as `/2`. v5 throws `\InvalidArgumentException`. Leading zeros are rejected from v5.1.0; v5.0.0 still read `/024` as `/24`.
 - v4 rejected `/0`. v5 accepts it.
 
 ## SubnetCalculatorFactory Split (v5 Architecture Update)
@@ -347,7 +347,7 @@ $summary = Subnets::summarize($subnets);
 | `getAddressableHostRange()` | `hostRange()` | `IPRange` (iterable) |
 | `getAllIPAddresses()` | `addressRange()` | `IPRange` (iterable) |
 | `getAllHostIPAddresses()` | `hostRange()` | `IPRange` (iterable) |
-| `isIPAddressInSubnet($ip)` | `containsIP($ip)` | bool (throws `\InvalidArgumentException` for a malformed IP; v4 returned `false`) |
+| `isIPAddressInSubnet($ip)` | `containsIP($ip)` | bool (throws `\InvalidArgumentException` for a malformed IP; v4 returned `false`, or `true` if the subnet starts at `0.0.0.0`) |
 | `getNextSubnet()` | `next()` | `Subnet` |
 | `getPreviousSubnet()` | `previous()` | `Subnet` |
 | `getAdjacentSubnets($n)` | `adjacent($n)` | `Subnet[]` |
