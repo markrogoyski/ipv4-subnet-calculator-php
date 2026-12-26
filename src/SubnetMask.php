@@ -54,7 +54,7 @@ final class SubnetMask implements Mask
      *
      * @throws \InvalidArgumentException If the mask is not a dotted quad or is non-contiguous
      * @throws \RuntimeException If running on 32-bit PHP
-     * @throws \TypeError If given a WildcardMask
+     * @throws \TypeError If given a WildcardMask or any other Mask implementation
      */
     public static function fromString(string|Mask $subnetMask): self
     {

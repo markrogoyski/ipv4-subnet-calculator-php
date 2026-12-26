@@ -29,7 +29,7 @@ final class SubnetParser
      * @return Subnet
      *
      * @throws \InvalidArgumentException If subnet mask is invalid or non-contiguous
-     * @throws \TypeError If the subnet mask is a WildcardMask
+     * @throws \TypeError If the subnet mask is a WildcardMask or any other Mask implementation
      */
     public static function fromMask(string|IPAddress $ipAddress, string|Mask $subnetMask): Subnet
     {
@@ -49,7 +49,7 @@ final class SubnetParser
      * @return Subnet
      *
      * @throws \InvalidArgumentException If wildcard mask is invalid or non-contiguous
-     * @throws \TypeError If the wildcard mask is a SubnetMask
+     * @throws \TypeError If the wildcard mask is a SubnetMask or any other Mask implementation
      */
     public static function fromWildcardMask(string|IPAddress $ipAddress, string|Mask $wildcardMask): Subnet
     {

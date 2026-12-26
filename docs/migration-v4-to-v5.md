@@ -35,7 +35,7 @@ Version 5 introduces a major architectural refactoring:
 | **Return Types** | Strings/arrays | Immutable value objects |
 | **Format Methods** | Multiple methods per concept | Single method returning value object with format methods |
 | **Classification** | `getAddressType()`, `getNetworkClass()` return strings | `addressType()`, `networkClass()` return enums |
-| **Exceptions** | `\UnexpectedValueException` for an invalid IP or prefix; `\RuntimeException` from `split()` | `\InvalidArgumentException` (see [Exceptions](#exceptions)) |
+| **Exceptions** | `\UnexpectedValueException` for an invalid IP or out-of-range prefix; `\RuntimeException` from `split()` | `\InvalidArgumentException` (see [Exceptions](#exceptions)) |
 | **Reports** | `ip_address_type`, `number_of_addressable_hosts`, ... | Renamed keys and labels (see [Reports](#reports)) |
 
 ## Quick Migration
@@ -212,9 +212,9 @@ v5 throws different exception classes in these cases:
 
 | Case | v4.x | v5.0 |
 |------|------|------|
-| Invalid IP address or prefix when creating a subnet | `\UnexpectedValueException` | `\InvalidArgumentException` |
+| Invalid IP address or out-of-range prefix when creating a subnet | `\UnexpectedValueException` | `\InvalidArgumentException` |
 | `split()` with an invalid prefix | `\RuntimeException` | `\InvalidArgumentException` |
-| `isIPAddressInSubnet()` / `containsIP()` with a malformed IP | returns `false` | `\InvalidArgumentException` |
+| `isIPAddressInSubnet()` / `containsIP()` with a malformed IP | returns `false`, or `true` if the subnet starts at `0.0.0.0` | `\InvalidArgumentException` |
 | `getSubnetJsonReport()` / `toJson()` encoding failure | `\RuntimeException` | `\JsonException` |
 
 `\InvalidArgumentException` is a `\LogicException`, and `\JsonException` extends `\Exception` directly; neither is a `\RuntimeException` or `\UnexpectedValueException`, so v4 `catch` blocks no longer catch these errors:
@@ -234,6 +234,11 @@ try {
     // reject input
 }
 ```
+
+`fromCidr()` already threw `\InvalidArgumentException` in v4 for a missing or extra `/` and for an empty or non-numeric prefix, and still does. Two prefix rules changed:
+
+- v4 accepted any numeric prefix and cast it to an integer, so `/024` was read as `/24` and `/2.5` as `/2`. v5 throws `\InvalidArgumentException` for both.
+- v4 rejected `/0`. v5 accepts it.
 
 ## SubnetCalculatorFactory Split (v5 Architecture Update)
 

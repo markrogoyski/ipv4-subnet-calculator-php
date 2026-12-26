@@ -8,9 +8,9 @@
 
 ### Fixed
 - **64-bit runtime check**: `SubnetMask`, `WildcardMask` and the `SubnetParser` host-count methods throw `\RuntimeException` on 32-bit PHP, as `IPAddress` does
-- **`Subnet::fromCidr()` and `fromNetworkCidr()`**: Reject prefixes too large for a float instead of reading them as `/0`, and reject input with many slashes without exhausting memory
-- **Mask type checks**: `SubnetParser` and mask `fromString()` methods throw `\TypeError` for the wrong kind of mask object, even without `strict_types`, instead of misreading it; `fromString()` also accepts its own mask type
-- **Exception messages**: Quote at most the first 512 bytes of invalid input, so oversized input cannot exhaust memory
+- **`Subnet::fromCidr()` and `fromNetworkCidr()`**: Reject prefixes too large for a float instead of reading them as `/0`, and no longer use memory many times the input's size to reject input with many slashes
+- **Mask type checks**: `SubnetParser` and mask `fromString()` methods throw `\TypeError` for the wrong kind of mask object, even without `strict_types`, instead of misreading it; this includes custom `Mask` implementations, which were previously converted to strings without `strict_types` (pass `$mask->asQuads()` instead); `fromString()` also accepts its own mask type
+- **Exception messages**: Quote at most the first 512 bytes of invalid input, reducing the memory used to reject oversized input
 
 ## v5.3.0 - 2026-11-09
 
