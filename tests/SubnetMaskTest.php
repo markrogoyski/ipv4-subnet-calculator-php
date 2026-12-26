@@ -167,8 +167,8 @@ class SubnetMaskTest extends \PHPUnit\Framework\TestCase
     public static function dataProviderForFromStringTypingModes(): array
     {
         return [
-            'strict typing mode'   => [fn (mixed $mask) => SubnetMask::fromString($mask)],
-            'coercive typing mode' => [CoerciveModeCaller::subnetMaskFromString(...)],
+            'strict typing mode'   => [[SubnetMask::class, 'fromString']],
+            'coercive typing mode' => [[CoerciveModeCaller::class, 'subnetMaskFromString']],
         ];
     }
 

@@ -799,10 +799,10 @@ class SubnetParserTest extends TestCase
     public static function dataProviderForCustomMaskCalls(): array
     {
         return [
-            'fromMask() in strict typing mode'           => [fn (string $ip, mixed $mask) => SubnetParser::fromMask($ip, $mask), SubnetMask::class],
-            'fromMask() in coercive typing mode'         => [CoerciveModeCaller::fromMask(...), SubnetMask::class],
-            'fromWildcardMask() in strict typing mode'   => [fn (string $ip, mixed $mask) => SubnetParser::fromWildcardMask($ip, $mask), WildcardMask::class],
-            'fromWildcardMask() in coercive typing mode' => [CoerciveModeCaller::fromWildcardMask(...), WildcardMask::class],
+            'fromMask() in strict typing mode'           => [[SubnetParser::class, 'fromMask'], SubnetMask::class],
+            'fromMask() in coercive typing mode'         => [[CoerciveModeCaller::class, 'fromMask'], SubnetMask::class],
+            'fromWildcardMask() in strict typing mode'   => [[SubnetParser::class, 'fromWildcardMask'], WildcardMask::class],
+            'fromWildcardMask() in coercive typing mode' => [[CoerciveModeCaller::class, 'fromWildcardMask'], WildcardMask::class],
         ];
     }
 

@@ -844,8 +844,8 @@ class WildcardMaskTest extends \PHPUnit\Framework\TestCase
     public static function dataProviderForFromStringTypingModes(): array
     {
         return [
-            'strict typing mode'   => [fn (mixed $mask) => WildcardMask::fromString($mask)],
-            'coercive typing mode' => [CoerciveModeCaller::wildcardMaskFromString(...)],
+            'strict typing mode'   => [[WildcardMask::class, 'fromString']],
+            'coercive typing mode' => [[CoerciveModeCaller::class, 'wildcardMaskFromString']],
         ];
     }
 
