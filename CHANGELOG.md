@@ -1,17 +1,16 @@
 # IPv4 SubnetCalculator Change Log
 
-## v5.3.1 - Unreleased
+## v5.4.0 - Unreleased
 
 ### Improvements
-- **IANA special-purpose registry snapshot**: Refreshed to the registry last updated 2026-12-08, which adds a source reference to `192.0.0.8/32`; `isGloballyReachable()` results are unchanged
+- **IANA special-purpose registry**: Bundled snapshot refreshed to 2026-12-08; `isGloballyReachable()` results are unchanged
+- **`SubnetAllocator` performance**: Large allocations in fragmented free space no longer slow down quadratically; plans are unchanged
 
 ### Fixed
-- **`SubnetAllocator` performance**: `allocate()` and `allocateByPrefix()` update the free space in place after each placement instead of recomputing it, so large allocations in fragmented free space (many scattered reservations) no longer slow down quadratically; plans and exception messages are unchanged
-- **64-bit runtime check**. Like `IPAddress`, the `SubnetMask` and `WildcardMask` constructors throw `\RuntimeException` on 32-bit PHP before computing masks. Previously, `new WildcardMask(0)` could produce `-1`. `SubnetParser::optimalPrefixForHosts()` and `SubnetParser::fromHostCount()` now throw the same exception before performing host-count arithmetic.
-- **`Subnet::fromCidr()` and `fromNetworkCidr()`**: Reject prefixes beyond float range (e.g., 309 nines) instead of accepting the CIDR as `0.0.0.0/0`; such prefixes overflowed to `INF`, which casts to `0`
-- **`Subnet::fromCidr()` and `fromNetworkCidr()` memory use**: Reject input with many `/` separators by throwing `\InvalidArgumentException` without first splitting it at every `/`; an 8 MiB string of slashes previously allocated about 256 MiB and could exhaust `memory_limit` with a fatal error
-- **Wrong mask type**: `SubnetParser::fromMask()`, `fromWildcardMask()`, `SubnetMask::fromString()` and `WildcardMask::fromString()` throw `\TypeError` when given the other kind of mask object (e.g., a `WildcardMask` to `fromMask()` or `SubnetMask::fromString()`) in any typing mode. Previously a caller without `strict_types`, or a callable invoked by `array_map()`, had the object cast to its dotted quad, so a `/32` mask silently produced a `/0` subnet and a `/0` mask a `/32`; other prefixes threw `\InvalidArgumentException` for a non-contiguous mask. Both `fromString()` methods now also accept a mask object of their own type under `strict_types`, as they already did without it
-- **Exception messages for oversized input**: `Subnet::fromCidr()`, `fromNetworkCidr()`, the `IPAddress` constructor, `SubnetMask::fromString()`, `WildcardMask::fromString()`, `classlessDelegation()` child labels, `SubnetAllocator` requirement names and the array keys of invalid subnet lists quote at most the first 512 bytes of the input, cut at a UTF-8 character boundary and followed by `...`; previously they repeated the whole input, so a CIDR of many MiB could exhaust `memory_limit` with a fatal error instead of throwing
+- **64-bit runtime check**: `SubnetMask`, `WildcardMask` and the `SubnetParser` host-count methods throw `\RuntimeException` on 32-bit PHP, as `IPAddress` does
+- **`Subnet::fromCidr()` and `fromNetworkCidr()`**: Reject prefixes too large for a float instead of reading them as `/0`, and reject input with many slashes without exhausting memory
+- **Mask type checks**: `SubnetParser` and mask `fromString()` methods throw `\TypeError` for the wrong kind of mask object, even without `strict_types`, instead of misreading it; `fromString()` also accepts its own mask type
+- **Exception messages**: Quote at most the first 512 bytes of invalid input, so oversized input cannot exhaust memory
 
 ## v5.3.0 - 2026-11-09
 
