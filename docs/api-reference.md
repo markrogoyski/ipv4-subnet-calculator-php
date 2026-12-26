@@ -1753,7 +1753,7 @@ Implement JsonSerializable interface. Encodes each subnet as its network CIDR st
 \json_encode($plan, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 // {"allocations":{"link":"192.0.2.2/31"},"reserved":["192.0.2.0/31"],"remaining":["192.0.2.4/30"]}
 
-\json_encode(SubnetAllocator::allocate(Subnet::fromCidr('10.0.0.0/24'), []), JSON_UNESCAPED_SLASHES);
+\json_encode(SubnetAllocator::allocate(Subnet::fromCidr('10.0.0.0/24'), []), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 // {"allocations":{},"reserved":[],"remaining":["10.0.0.0/24"]}
 ```
 

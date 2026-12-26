@@ -9,6 +9,7 @@ use IPv4\Subnet;
 use IPv4\SubnetMask;
 use IPv4\SubnetParser;
 use IPv4\Tests\Fixtures\CoerciveModeCaller;
+use IPv4\Tests\Fixtures\CustomMask;
 use IPv4\WildcardMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -775,6 +776,34 @@ class SubnetParserTest extends TestCase
 
         // When
         \array_map($callback, ['192.0.2.7'], [new SubnetMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForCustomMaskCalls')]
+    public function testMaskParsingRejectsCustomMask(callable $parse, string $expectedType): void
+    {
+        // Given - A Mask implementation from outside the library, whose string form is a valid mask
+        $mask = new CustomMask();
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage("must be of type {$expectedType}|string, IPv4\Tests\Fixtures\CustomMask given");
+
+        // When
+        $parse('192.0.2.7', $mask);
+    }
+
+    /**
+     * @return array<string, array{callable, class-string}>
+     */
+    public static function dataProviderForCustomMaskCalls(): array
+    {
+        return [
+            'fromMask() in strict typing mode'           => [fn (string $ip, mixed $mask) => SubnetParser::fromMask($ip, $mask), SubnetMask::class],
+            'fromMask() in coercive typing mode'         => [CoerciveModeCaller::fromMask(...), SubnetMask::class],
+            'fromWildcardMask() in strict typing mode'   => [fn (string $ip, mixed $mask) => SubnetParser::fromWildcardMask($ip, $mask), WildcardMask::class],
+            'fromWildcardMask() in coercive typing mode' => [CoerciveModeCaller::fromWildcardMask(...), WildcardMask::class],
+        ];
     }
 
     #[Test]

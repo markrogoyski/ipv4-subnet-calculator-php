@@ -6,6 +6,7 @@ namespace IPv4\Tests;
 
 use IPv4\SubnetMask;
 use IPv4\Tests\Fixtures\CoerciveModeCaller;
+use IPv4\Tests\Fixtures\CustomMask;
 use IPv4\WildcardMask;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -820,6 +821,32 @@ class WildcardMaskTest extends \PHPUnit\Framework\TestCase
 
         // When
         \array_map($callback, [new SubnetMask($prefix)]);
+    }
+
+    #[Test]
+    #[DataProvider('dataProviderForFromStringTypingModes')]
+    public function testFromStringRejectsCustomMask(callable $fromString): void
+    {
+        // Given - A Mask implementation from outside the library, whose string form is a valid mask
+        $mask = new CustomMask();
+
+        // Then
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('must be of type IPv4\WildcardMask|string, IPv4\Tests\Fixtures\CustomMask given');
+
+        // When
+        $fromString($mask);
+    }
+
+    /**
+     * @return array<string, array{callable}>
+     */
+    public static function dataProviderForFromStringTypingModes(): array
+    {
+        return [
+            'strict typing mode'   => [fn (mixed $mask) => WildcardMask::fromString($mask)],
+            'coercive typing mode' => [CoerciveModeCaller::wildcardMaskFromString(...)],
+        ];
     }
 
     #[Test]
