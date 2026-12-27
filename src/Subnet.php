@@ -83,16 +83,9 @@ final class Subnet implements \JsonSerializable, \Stringable
 
         [$ipAddress, $prefix] = $parts;
 
-        // Leading zeros are rejected to match IPAddress, which refuses them as octal-ambiguous. Scanning from an
-        // offset avoids copying a long prefix to strip its sign
-        $signLength = \str_starts_with($prefix, '-') ? 1 : 0;
-        $digitCount = \strlen($prefix) - $signLength;
-
-        if (
-            $digitCount === 0
-            || \strspn($prefix, '0123456789', $signLength) !== $digitCount
-            || ($digitCount > 1 && $prefix[$signLength] === '0')
-        ) {
+        // Leading zeros are rejected to match IPAddress, which refuses them as octal-ambiguous. The
+        // possessive *+ keeps PCRE from backtracking through a long run of digits that a non-digit follows
+        if (\preg_match('/\A-?(?:0|[1-9][0-9]*+)\z/', $prefix) !== 1) {
             throw new \InvalidArgumentException(
                 "Invalid CIDR notation: prefix must be an integer in '" . Assert::excerpt($cidr) . "'"
             );
@@ -101,7 +94,7 @@ final class Subnet implements \JsonSerializable, \Stringable
         // Check the sign and length before casting: (int) clamps a long prefix to PHP_INT_MAX, but one beyond float
         // range (e.g., 309 nines) overflows to INF, which casts to 0; with leading zeros rejected, a valid prefix
         // has at most two digits
-        if ($signLength !== 0 || $digitCount > 2 || (int) $prefix > 32) {
+        if (\str_starts_with($prefix, '-') || \strlen($prefix) > 2 || (int) $prefix > 32) {
             throw new \InvalidArgumentException(
                 "Invalid CIDR notation: prefix must be between 0 and 32 in '" . Assert::excerpt($cidr) . "'"
             );
