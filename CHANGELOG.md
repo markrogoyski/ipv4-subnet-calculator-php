@@ -1,6 +1,6 @@
 # IPv4 SubnetCalculator Change Log
 
-## v5.4.0 - Unreleased
+## v5.4.0 - 2026-12-26
 
 ### New Features
 - **Mask `fromString()`**: `SubnetMask::fromString()` and `WildcardMask::fromString()` accept an object of their own mask type and return it unchanged
