@@ -749,21 +749,24 @@ class SubnetBasicTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Test]
-    public function testFromCidrValidatesLongPrefixWithoutPcreError(): void
+    public function testFromCidrAcceptsValidCidrUnderRestrictivePcreBacktrackLimit(): void
     {
-        // Given - 2 MiB of digits followed by a letter, on which a backtracking pattern exhausts PCRE's backtrack limit
-        $cidr = '0.0.0.0/' . \str_repeat('1', 2 * 1024 * 1024) . 'x';
+        // Given - A PCRE backtrack limit too low for even a short pattern to match
+        // And - No assertion runs until it is restored, since PHPUnit itself relies on PCRE
+        $originalLimit = \ini_set('pcre.backtrack_limit', '1');
+        if ($originalLimit === false) {
+            $this->markTestSkipped('Cannot change pcre.backtrack_limit');
+        }
 
         // When
         try {
-            Subnet::fromCidr($cidr);
-            $this->fail('Expected an InvalidArgumentException');
-        } catch (\InvalidArgumentException) {
-            $pcreError = \preg_last_error_msg();
+            $subnet = Subnet::fromCidr('192.0.2.0/24');
+        } finally {
+            \ini_set('pcre.backtrack_limit', $originalLimit);
         }
 
         // Then
-        $this->assertSame('No error', $pcreError);
+        $this->assertSame('192.0.2.0/24', $subnet->cidr());
     }
 
     /**
