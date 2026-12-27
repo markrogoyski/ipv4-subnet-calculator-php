@@ -215,6 +215,7 @@ v5 throws different exception classes in these cases:
 | Case | v4.x | v5.0 |
 |------|------|------|
 | Invalid IP address or out-of-range prefix when creating a subnet | `\UnexpectedValueException` | `\InvalidArgumentException` |
+| IPv6 address when creating a subnet (e.g., `::1/24`) | accepted, but calculations were wrong or failed | `\InvalidArgumentException` |
 | `split()` with an invalid prefix | `\RuntimeException` | `\InvalidArgumentException` |
 | `isIPAddressInSubnet()` / `containsIP()` with a malformed IP | returns `false`, or `true` if the subnet starts at `0.0.0.0` | `\InvalidArgumentException` |
 | `getSubnetJsonReport()` / `toJson()` encoding failure | `\RuntimeException` | `\JsonException` |
