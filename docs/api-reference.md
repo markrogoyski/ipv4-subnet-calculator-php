@@ -839,7 +839,7 @@ SubnetParser::fromMask(string|IPAddress $ipAddress, string|SubnetMask $subnetMas
 ```
 Create subnet from an IP address and subnet mask. Each argument may be a string or an `IPAddress`/`SubnetMask` object.
 
-Throws `\InvalidArgumentException` if the subnet mask is invalid or non-contiguous. Throws `\TypeError` if given a `WildcardMask`, even from a file without `strict_types`. The same applies to any other `Mask` implementation; pass its `asQuads()` string instead.
+Throws `\InvalidArgumentException` if the subnet mask is invalid or non-contiguous. Throws `\TypeError` if given a `WildcardMask`, even from a file without `strict_types`; convert it with `subnetMask()` first. Any other `Mask` implementation is also rejected; if it represents a subnet mask, pass its `asQuads()` string.
 
 **Example:**
 ```php
@@ -852,7 +852,7 @@ SubnetParser::fromWildcardMask(string|IPAddress $ipAddress, string|WildcardMask 
 ```
 Create subnet from an IP address and wildcard mask. Each argument may be a string or an `IPAddress`/`WildcardMask` object.
 
-Throws `\InvalidArgumentException` if the wildcard mask is invalid or non-contiguous. Throws `\TypeError` if given a `SubnetMask`, even from a file without `strict_types`. The same applies to any other `Mask` implementation; pass its `asQuads()` string instead.
+Throws `\InvalidArgumentException` if the wildcard mask is invalid or non-contiguous. Throws `\TypeError` if given a `SubnetMask`, even from a file without `strict_types`; convert it with `wildcardMask()` first. Any other `Mask` implementation is also rejected; if it represents a wildcard mask, pass its `asQuads()` string.
 
 **Example:**
 ```php
@@ -1298,7 +1298,7 @@ SubnetMask::fromString(string|SubnetMask $subnetMask): SubnetMask
 ```
 Create a subnet mask from dotted-quad notation. A `SubnetMask` object is also accepted and returned as is.
 
-Throws `\InvalidArgumentException` if the mask is malformed or has non-contiguous bits and `\RuntimeException` on 32-bit PHP. Throws `\TypeError` if given a `WildcardMask`, even from a file without `strict_types`. The same applies to any other `Mask` implementation; pass its `asQuads()` string instead.
+Throws `\InvalidArgumentException` if the mask is malformed or has non-contiguous bits and `\RuntimeException` on 32-bit PHP. Throws `\TypeError` if given a `WildcardMask`, even from a file without `strict_types`; convert it with `subnetMask()` first. Any other `Mask` implementation is also rejected; if it represents a subnet mask, pass its `asQuads()` string.
 
 **Example:**
 ```php
@@ -1354,7 +1354,7 @@ WildcardMask::fromString(string|WildcardMask $wildcardMask): WildcardMask
 ```
 Create a wildcard mask from dotted-quad notation. A `WildcardMask` object is also accepted and returned as is.
 
-Throws `\InvalidArgumentException` if the mask is not a valid dotted quad or is non-contiguous, and `\RuntimeException` on 32-bit PHP. Non-contiguous ACL wildcards such as `0.0.255.0` are rejected because they do not describe a single subnet; see [Wildcard Mask](core-features.md#wildcard-mask). Throws `\TypeError` if given a `SubnetMask`, even from a file without `strict_types`. The same applies to any other `Mask` implementation; pass its `asQuads()` string instead.
+Throws `\InvalidArgumentException` if the mask is not a valid dotted quad or is non-contiguous, and `\RuntimeException` on 32-bit PHP. Non-contiguous ACL wildcards such as `0.0.255.0` are rejected because they do not describe a single subnet; see [Wildcard Mask](core-features.md#wildcard-mask). Throws `\TypeError` if given a `SubnetMask`, even from a file without `strict_types`; convert it with `wildcardMask()` first. Any other `Mask` implementation is also rejected; if it represents a wildcard mask, pass its `asQuads()` string.
 
 **Example:**
 ```php
